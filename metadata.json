@@ -1,0 +1,8 @@
+{
+  "name": "ELARA — Election Assistance & Resource Assistant",
+  "description": "AI-powered election education assistant. Understand the voting process step by step with guidance from Google Gemini. Available in English and Hindi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

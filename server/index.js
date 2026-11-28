@@ -10,7 +10,8 @@ const aiRoute = require('./routes/ai');
 const healthRoute = require('./routes/health');
 
 const app = express();
-const PORT = process.env.PORT || 8080;
+app.set('trust proxy', 1);
+const PORT = process.env.PORT || 3000;
 
 // Response time tracking middleware — logs API performance
 app.use((req, res, next) => {
@@ -36,14 +37,15 @@ app.use(helmet({
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       imgSrc: ["'self'", "data:", "https://www.google-analytics.com"],
-      connectSrc: ["'self'", "https://generativelanguage.googleapis.com", "https://www.google-analytics.com", "https://www.googletagmanager.com"],
+      connectSrc: ["'self'", "https://generativelanguage.googleapis.com", "https://*.googleapis.com", "https://www.google-analytics.com", "https://www.googletagmanager.com"],
+      frameAncestors: ["'self'", "https://aistudio.google.com", "https://*.google.com", "https://*.googleusercontent.com"],
     },
   },
 }));
 app.use(cors({
   origin: process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(',')
-    : ['http://localhost:5173', 'http://localhost:8080'],
+    : ['http://localhost:3000', 'http://localhost:5173', 'http://localhost:8080'],
   methods: ['GET', 'POST'],
   allowedHeaders: ['Content-Type'],
 }));
@@ -74,7 +76,7 @@ app.get('*', (req, res) => {
 
 // Start server only when run directly (not during tests)
 if (require.main === module) {
-  app.listen(PORT, () => console.log(`ELARA running on port ${PORT}`));
+  app.listen(PORT, '0.0.0.0', () => console.log(`ELARA running on port ${PORT}`));
 }
 
 module.exports = app;

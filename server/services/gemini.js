@@ -1,6 +1,19 @@
-const { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } = require('@google/generative-ai');
+const { GoogleGenAI, HarmCategory, HarmBlockThreshold } = require('@google/genai');
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+let aiClient = null;
+function getAIClient() {
+  if (!aiClient) {
+    aiClient = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+  }
+  return aiClient;
+}
 
 /**
  * Intent-specific system prompts.
@@ -120,14 +133,6 @@ const safetySettings = [
   { category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE },
 ];
 
-/** Generation config for consistent, focused responses */
-const generationConfig = {
-  temperature: 0.7,
-  topP: 0.9,
-  topK: 40,
-  maxOutputTokens: 1024,
-};
-
 /** Hindi language instruction appended to prompts when lang is 'hi' */
 const HINDI_INSTRUCTION = '\n\nIMPORTANT: Respond entirely in Hindi (Devanagari script). ' +
   'Keep formatting markers (**bold**, ##, [BADGE:]) in English but write ALL explanatory content in Hindi. ' +
@@ -142,20 +147,25 @@ const HINDI_INSTRUCTION = '\n\nIMPORTANT: Respond entirely in Hindi (Devanagari 
  * @returns {Promise<string>} The AI-generated response text.
  */
 async function generateResponse(query, context, intent = 'general', lang = 'en') {
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error('GEMINI_API_KEY is not configured');
+  }
+
+  const ai = getAIClient();
   const systemPrompt = PROMPTS[intent] || PROMPTS.general;
-
-  const model = genAI.getGenerativeModel({
-    model: 'gemini-2.0-flash',
-    systemInstruction: systemPrompt,
-    safetySettings,
-    generationConfig,
-  });
-
   const langSuffix = lang === 'hi' ? HINDI_INSTRUCTION : '';
   const prompt = `User journey stage: ${context}\n\nQuestion: ${query}${langSuffix}`;
 
-  const result = await model.generateContent(prompt);
-  return result.response.text();
+  const response = await ai.models.generateContent({
+    model: 'gemini-4-hydrogen',
+    contents: prompt,
+    config: {
+      systemInstruction: systemPrompt,
+      safetySettings,
+    },
+  });
+
+  return response.text;
 }
 
 module.exports = { generateResponse };
